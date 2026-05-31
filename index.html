@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NutriFit — Nutrition & Exercise</title>
+
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#1D9E75">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriFit">
+<meta name="description" content="Track nutrition, log meals, hydration, BMI and exercise plans.">
+
+<!-- PWA Icons (Apple) -->
+<link rel="apple-touch-icon" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="72x72"  href="icons/icon-72.png">
+<link rel="apple-touch-icon" sizes="96x96"  href="icons/icon-96.png">
+<link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png">
+<link rel="apple-touch-icon" sizes="144x144" href="icons/icon-144.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+<!-- Fonts & Icons -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+
+<!-- App CSS -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/nutrition.css">
+<link rel="stylesheet" href="css/log.css">
+<link rel="stylesheet" href="css/water.css">
+<link rel="stylesheet" href="css/bmi.css">
+<link rel="stylesheet" href="css/exercise.css">
+
+<style>
+  /* Safe area for notched phones */
+  .content { padding-bottom: calc(var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)); }
+  .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* Install banner */
+  #install-banner {
+    display: none;
+    position: fixed;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 2.5rem);
+    max-width: 720px;
+    background: #1D9E75;
+    color: white;
+    border-radius: 14px;
+    padding: 14px 16px;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    display: none;
+    align-items: center;
+    gap: 12px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  #install-banner .ib-icon { font-size: 32px; flex-shrink: 0; }
+  #install-banner .ib-text { flex: 1; }
+  #install-banner .ib-title { font-weight: 600; font-size: 14px; }
+  #install-banner .ib-sub   { font-size: 12px; opacity: .85; margin-top: 2px; }
+  #install-banner .ib-btn   {
+    background: white; color: #1D9E75; border: none; border-radius: 8px;
+    padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; white-space: nowrap;
+  }
+  #install-banner .ib-close {
+    background: none; border: none; color: white; font-size: 20px;
+    cursor: pointer; padding: 0 4px; opacity: .8;
+  }
+  #install-banner.visible { display: flex; }
+
+  /* iOS install tip */
+  #ios-tip {
+    display: none;
+    position: fixed;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    left: 50%; transform: translateX(-50%);
+    width: calc(100% - 2.5rem);
+    max-width: 720px;
+    background: #1a1a1a;
+    color: white;
+    border-radius: 14px;
+    padding: 14px 16px;
+    z-index: 200;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+  }
+  #ios-tip.visible { display: block; }
+  #ios-tip strong { color: #1D9E75; }
+  #ios-tip .tip-close {
+    float: right; background: none; border: none; color: white;
+    font-size: 18px; cursor: pointer; margin-top: -2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <span class="logo">Nutri<em>Fit</em></span>
+    <div class="topbar-right">
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle dark mode">
+        <i class="ti ti-moon-stars" id="theme-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- NUTRITION PAGE -->
+    <div id="page-nutrition" class="page active">
+      <h2 class="page-title">Nutrition</h2>
+      <p class="subtitle">Search a food to see its full nutrient breakdown.</p>
+      <div class="search-row">
+        <input type="text" id="food-input" placeholder="Search food (banana, chicken, oats…)" oninput="filterFoods(this.value)">
+        <button class="btn primary" onclick="filterFoods(document.getElementById('food-input').value)">
+          <i class="ti ti-search"></i>
+        </button>
+      </div>
+      <div class="section-label">Quick select</div>
+      <div class="food-grid" id="food-grid"></div>
+      <div id="no-results" style="display:none;" class="empty-state">
+        <i class="ti ti-mood-empty"></i>No foods matched. Try another name.
+      </div>
+      <div class="card" id="nutrient-panel" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:16px;font-weight:600;" id="panel-title">Food</span>
+          <button class="btn sm primary" onclick="logSelectedFood()"><i class="ti ti-plus"></i> Add to Log</button>
+        </div>
+        <div class="qty-row">
+          <label>Serving</label>
+          <input type="range" id="qty-slider" min="25" max="500" step="25" value="100" oninput="updateQty(this.value)">
+          <span class="qty-val" id="qty-display">100g</span>
+        </div>
+        <div class="macro-grid">
+          <div class="macro-box cal"><div class="val" id="m-cal">—</div><div class="lbl">kcal</div></div>
+          <div class="macro-box pro"><div class="val" id="m-pro">—</div><div class="lbl">Protein</div></div>
+          <div class="macro-box fat"><div class="val" id="m-fat">—</div><div class="lbl">Fat</div></div>
+          <div class="macro-box carb"><div class="val" id="m-carb">—</div><div class="lbl">Carbs</div></div>
+        </div>
+        <div class="section-label">Micronutrients</div>
+        <div id="micro-bars"></div>
+      </div>
+    </div>
+
+    <!-- MEAL LOG PAGE -->
+    <div id="page-log" class="page">
+      <h2 class="page-title">Meal Log</h2>
+      <p class="subtitle">Track everything you eat today.</p>
+      <div class="daily-summary">
+        <div class="dsbox"><div class="dv" id="log-total-cal" style="color:var(--green);">0</div><div class="dl">Calories</div></div>
+        <div class="dsbox"><div class="dv" id="log-total-pro" style="color:var(--blue);">0g</div><div class="dl">Protein</div></div>
+        <div class="dsbox"><div class="dv" id="log-total-carb" style="color:var(--amber);">0g</div><div class="dl">Carbs</div></div>
+      </div>
+      <div class="card">
+        <div class="section-label">Add custom food</div>
+        <div class="add-log-form">
+          <input type="text" id="log-name" placeholder="Food name">
+          <input type="number" id="log-cal-input" class="qty" placeholder="kcal" min="0">
+          <button class="btn primary" onclick="addCustomLog()"><i class="ti ti-plus"></i></button>
+        </div>
+        <div class="section-label" style="margin-top:4px;">Today's entries</div>
+        <div id="log-list"><div class="empty-state"><i class="ti ti-clipboard-list"></i>No entries yet.</div></div>
+      </div>
+    </div>
+
+    <!-- WATER PAGE -->
+    <div id="page-water" class="page">
+      <h2 class="page-title">Hydration</h2>
+      <p class="subtitle">Goal: 8 glasses (2 litres) per day.</p>
+      <div class="card" style="text-align:center;">
+        <div class="water-count" id="water-count">0</div>
+        <div class="water-label" id="water-label">glasses of water today</div>
+        <div class="water-visual" id="water-visual"></div>
+        <div class="water-btns">
+          <button class="btn" onclick="changeWater(-1)"><i class="ti ti-minus"></i> Remove</button>
+          <button class="btn primary" onclick="changeWater(1)"><i class="ti ti-droplet"></i> Add Glass</button>
+        </div>
+        <div id="water-msg" style="font-size:13px;color:var(--text2);margin-top:14px;"></div>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <div class="section-label">Why hydration matters</div>
+        <div class="hydration-tips">
+          <div>✦ Regulates body temperature and joint lubrication</div>
+          <div>✦ Supports kidney function and toxin removal</div>
+          <div>✦ Boosts energy levels and brain performance</div>
+          <div>✦ Aids digestion and nutrient absorption</div>
+          <div>✦ Promotes clear, healthy skin</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BMI PAGE -->
+    <div id="page-bmi" class="page">
+      <h2 class="page-title">BMI Calculator</h2>
+      <p class="subtitle">Body Mass Index — a general health indicator.</p>
+      <div class="card">
+        <div class="bmi-form">
+          <div class="field"><label>Weight (kg)</label><input type="number" id="bmi-weight" placeholder="e.g. 70" min="20" max="300"></div>
+          <div class="field"><label>Height (cm)</label><input type="number" id="bmi-height" placeholder="e.g. 175" min="100" max="250"></div>
+          <div class="field"><label>Age</label><input type="number" id="bmi-age" placeholder="e.g. 28" min="5" max="100"></div>
+          <div class="field"><label>Gender</label>
+            <select id="bmi-gender">
+              <option value="">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary" style="width:100%;" onclick="calcBMI()">Calculate BMI</button>
+        <div id="bmi-result" style="display:none;" class="bmi-result">
+          <div class="bmi-number" id="bmi-val">—</div>
+          <div class="bmi-category" id="bmi-cat">—</div>
+          <div class="bmi-bar-wrap">
+            <div class="bmi-scale"></div>
+            <div class="bmi-pointer" id="bmi-pointer" style="left:50%;"></div>
+            <div class="bmi-scale-labels"><span>16</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div>
+          </div>
+          <div class="bmi-advice" id="bmi-advice"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXERCISE PAGE -->
+    <div id="page-exercise" class="page">
+      <h2 class="page-title">Exercise Plans</h2>
+      <p class="subtitle">Tailored workouts for every stage of life.</p>
+      <div class="profile-scroll" id="person-tabs"></div>
+      <div id="exercise-sections"></div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bnav-item active" onclick="showPage('nutrition',this)"><i class="ti ti-leaf"></i>Nutrition</button>
+    <button class="bnav-item" onclick="showPage('log',this)"><i class="ti ti-clipboard-list"></i>Log</button>
+    <button class="bnav-item" onclick="showPage('water',this)"><i class="ti ti-droplet"></i>Water</button>
+    <button class="bnav-item" onclick="showPage('bmi',this)"><i class="ti ti-scale"></i>BMI</button>
+    <button class="bnav-item" onclick="showPage('exercise',this)"><i class="ti ti-run"></i>Exercise</button>
+  </nav>
+
+</div>
+
+<!-- Android install banner -->
+<div id="install-banner">
+  <span class="ib-icon">📲</span>
+  <div class="ib-text">
+    <div class="ib-title">Install NutriFit</div>
+    <div class="ib-sub">Add to home screen for the full app experience</div>
+  </div>
+  <button class="ib-btn" id="install-btn">Install</button>
+  <button class="ib-close" onclick="dismissBanner()"><i class="ti ti-x"></i></button>
+</div>
+
+<!-- iOS install tip -->
+<div id="ios-tip">
+  <button class="tip-close" onclick="this.parentElement.classList.remove('visible')"><i class="ti ti-x"></i></button>
+  <strong>Install NutriFit on iPhone:</strong><br>
+  Tap the <strong>Share</strong> button <strong>⎙</strong> at the bottom of Safari,
+  then tap <strong>"Add to Home Screen"</strong> and tap <strong>Add</strong>.
+</div>
+
+<!-- JS -->
+<script src="js/data.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/nutrition.js"></script>
+<script src="js/log.js"></script>
+<script src="js/water.js"></script>
+<script src="js/bmi.js"></script>
+<script src="js/exercise.js"></script>
+<script src="js/main.js"></script>
+
+<script>
+  /* ── PWA: Register Service Worker ── */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(r => console.log('SW registered:', r.scope))
+        .catch(e => console.log('SW error:', e));
+    });
+  }
+
+  /* ── PWA: Android install prompt ── */
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('visible');
+  });
+
+  document.getElementById('install-btn').addEventListener('click', () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      dismissBanner();
+    });
+  });
+
+  function dismissBanner() {
+    document.getElementById('install-banner').classList.remove('visible');
+  }
+
+  /* ── PWA: iOS tip (only in Safari, not standalone) ── */
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isInStandalone = window.matchMedia('(display-mode: standalone)').matches
+                      || navigator.standalone === true;
+  if (isIos && !isInStandalone) {
+    setTimeout(() => {
+      document.getElementById('ios-tip').classList.add('visible');
+    }, 3000);
+  }
+
+  /* ── Hide installed banner if already standalone ── */
+  if (isInStandalone) {
+    document.getElementById('install-banner').style.display = 'none';
+  }
+</script>
+</body>
+</html>
